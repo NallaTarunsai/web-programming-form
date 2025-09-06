@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Contained Validation Form</title>
+    <style>
+        /* General Body and Font Styling */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            background-color: #f3f4f6; /* Fallback */
+            background-image: linear-gradient(to bottom right, #22d3ee, #a855f7);
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* Main Container */
+        .form-container {
+            width: 100%;
+            min-height: 100vh;
+            padding: 2rem;
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Form Wrapper */
+        .form-wrapper {
+            max-width: 56rem; /* max-w-3xl */
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        /* Spacing utilities */
+        .space-y-6 > * + * { margin-top: 1.5rem; }
+        .space-y-8 > * + * { margin-top: 2rem; }
+        .space-y-1 > * + * { margin-top: 0.25rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-2-5 { margin-top: 0.625rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mr-2 { margin-right: 0.5rem; }
+
+        /* Typography */
+        .title {
+            font-size: 2.25rem; /* text-4xl */
+            line-height: 2.5rem;
+            font-weight: 700; /* font-bold */
+            text-align: center;
+            color: #1f2937; /* text-gray-800 */
+        }
+        .label {
+            font-size: 0.875rem; /* text-sm */
+            line-height: 1.25rem;
+            font-weight: 500; /* font-medium */
+            color: #374151; /* text-gray-700 */
+        }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-gray-500 { color: #6b7280; }
+
+        /* Form Elements */
+        .input-base, .select-base {
+            display: block;
+            width: 100%;
+            padding: 0.625rem 1rem; /* px-4 py-2.5 */
+            background-color: rgba(255, 255, 255, 0.7);
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: all 0.2s ease-in-out;
+        }
+        .input-base::placeholder { color: #9ca3af; /* placeholder-gray-400 */ }
+        .input-base:focus, .select-base:focus {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 2px #f43f5e; /* ring-2 ring-rose-500 */
+            border-color: transparent;
+        }
+
+        /* Input Validation & Icons */
+        .input-container { position: relative; }
+        .input-icon {
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        .input-icon svg {
+            display: none;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        .input-icon .icon-success { color: #22c55e; }
+        .input-icon .icon-error { color: #ef4444; }
+
+        .error-message {
+            color: #ef4444; /* red-500 */
+            font-size: 0.875rem; /* text-sm */
+            margin-top: 0.25rem;
+            min-height: 1.25rem;
+            opacity: 0;
+            transform: translateY(-5px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .error-message.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Password Strength & Checklist */
+        .password-strength-meter {
+            height: 6px;
+            border-radius: 9999px;
+            background-color: #e5e7eb; /* bg-gray-200 */
+            transition: width 0.3s ease-in-out, background-color 0.3s ease-in-out;
+        }
+        .checklist-item {
+            display: flex;
+            align-items: center;
+        }
+        .checklist-item svg {
+            width: 0.375rem; /* text-[6px] is tricky, approximating */
+            height: 0.375rem;
+            margin-right: 0.5rem;
+        }
+        .checklist-icon-incomplete { color: #d1d5db; /* text-gray-300 */ }
+        .checklist-icon-complete { color: #16a34a; /* text-green-500 */ }
+        .checklist-text-complete { color: #16a34a; /* text-green-600 */ }
+
+        /* Grid Layout */
+        .grid { display: grid; }
+        .gap-6 { gap: 1.5rem; }
+        @media (min-width: 768px) {
+            .md-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        
+        /* Button */
+        .submit-button {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-top: 1.5rem;
+            padding: 0.75rem 1rem;
+            border: 1px solid transparent;
+            border-radius: 0.5rem; /* rounded-lg */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            font-size: 1rem; /* text-base */
+            line-height: 1.5rem;
+            font-weight: 500; /* font-medium */
+            color: white;
+            background-color: #e11d48; /* bg-rose-600 */
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .submit-button:hover:not(:disabled) {
+            background-color: #be123c; /* hover:bg-rose-700 */
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px -10px rgba(225, 29, 72, 0.4);
+        }
+        .submit-button:focus {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #e11d48;
+        }
+        .submit-button:disabled {
+            background-color: #fb7185; /* disabled:bg-rose-400 */
+            cursor: not-allowed;
+        }
+        
+        /* Success Message */
+        .success-message {
+            display: none;
+            padding: 1rem;
+            font-size: 0.875rem; /* text-sm */
+            color: #14532d; /* text-green-800 */
+            background-color: #dcfce7; /* bg-green-100 */
+            border-radius: 0.5rem; /* rounded-lg */
+            max-width: 56rem; /* max-w-3xl */
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .success-message.visible {
+            display: block;
+            animation: fadeInDown 0.5s ease-out;
+        }
+        .success-message span { font-weight: 500; }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive Padding */
+        @media (min-width: 640px) {
+            .form-container { padding: 3rem; }
+        }
+        @media (min-width: 1024px) {
+            .form-container { padding: 4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1 class="title">JavaScript Form</h1>
+        
+        <form id="registrationForm" class="form-wrapper space-y-6" novalidate>
+            
+            <!-- Username Field -->
+            <div>
+                <label for="username" class="label">Username</label>
+                <div class="input-container mt-1">
+                    <input type="text" id="username" name="username" class="input-base" placeholder="johndoe">
+                    <span id="usernameIcon" class="input-icon">
+                        <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </span>
+                </div>
+                <p id="usernameError" class="error-message"></p>
+            </div>
+            
+            <!-- Email Field -->
+            <div>
+                <label for="email" class="label">Email</label>
+                 <div class="input-container mt-1">
+                    <input type="email" id="email" name="email" class="input-base" placeholder="you@example.com">
+                    <span id="emailIcon" class="input-icon">
+                        <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </span>
+                </div>
+                <p id="emailError" class="error-message"></p>
+            </div>
+            
+            <!-- Password Field -->
+            <div>
+                <label for="password" class="label">Password</label>
+                <div class="input-container mt-1">
+                    <input type="password" id="password" name="password" class="input-base">
+                    <span id="passwordIcon" class="input-icon">
+                        <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </span>
+                </div>
+                <div class="mt-2-5">
+                    <div class="password-strength-meter"></div>
+                </div>
+                <p id="passwordError" class="error-message"></p>
+                <ul class="text-xs text-gray-500 mt-1 space-y-1">
+                    <li id="length-check" class="checklist-item"><svg class="checklist-icon-incomplete" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"></circle></svg>At least 8 characters</li>
+                    <li id="number-check" class="checklist-item"><svg class="checklist-icon-incomplete" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"></circle></svg>Contains a number</li>
+                    <li id="uppercase-check" class="checklist-item"><svg class="checklist-icon-incomplete" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"></circle></svg>Contains an uppercase letter</li>
+                    <li id="special-check" class="checklist-item"><svg class="checklist-icon-incomplete" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"></circle></svg>Contains a special character (!@#$%^&*)</li>
+                </ul>
+            </div>
+
+            <!-- Grid for Phone, DOB, Gender -->
+            <div class="grid gap-6 md-grid-cols-2">
+                <!-- Phone Number Field -->
+                <div>
+                    <label for="phone" class="label">Phone Number</label>
+                    <div class="input-container mt-1">
+                        <input type="tel" id="phone" name="phone" class="input-base" placeholder="1234567890">
+                        <span id="phoneIcon" class="input-icon">
+                            <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                            <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                        </span>
+                    </div>
+                    <p id="phoneError" class="error-message"></p>
+                </div>
+
+                <!-- Date of Birth Field -->
+                <div>
+                    <label for="dob" class="label">Date of Birth</label>
+                    <div class="input-container mt-1">
+                        <input type="date" id="dob" name="dob" class="input-base">
+                        <span id="dobIcon" class="input-icon">
+                            <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                            <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                        </span>
+                    </div>
+                    <p id="dobError" class="error-message"></p>
+                </div>
+            </div>
+
+            <!-- Gender Field -->
+            <div>
+                <label for="gender" class="label">Gender</label>
+                <div class="input-container mt-1">
+                    <select id="gender" name="gender" class="select-base">
+                        <option value="">Select Gender</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                    <span id="genderIcon" class="input-icon">
+                        <svg class="icon-success" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <svg class="icon-error" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </span>
+                </div>
+                <p id="genderError" class="error-message"></p>
+            </div>
+
+            <!-- Submit Button -->
+            <div>
+                <button type="submit" id="submitButton" class="submit-button">
+                    Sign Up
+                </button>
+            </div>
+        </form>
+        
+        <!-- Success Message Box -->
+        <div id="successMessage" class="success-message" role="alert">
+            <span>Success!</span> Your form has been submitted.
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- DOM Element Selection ---
+            const form = document.getElementById('registrationForm');
+            const submitButton = document.getElementById('submitButton');
+            const successMessage = document.getElementById('successMessage');
+            
+            const fields = {
+                username: { input: document.getElementById('username'), error: document.getElementById('usernameError'), icon: document.getElementById('usernameIcon'), state: false },
+                email: { input: document.getElementById('email'), error: document.getElementById('emailError'), icon: document.getElementById('emailIcon'), state: false },
+                password: { input: document.getElementById('password'), error: document.getElementById('passwordError'), icon: document.getElementById('passwordIcon'), state: false },
+                phone: { input: document.getElementById('phone'), error: document.getElementById('phoneError'), icon: document.getElementById('phoneIcon'), state: false },
+                dob: { input: document.getElementById('dob'), error: document.getElementById('dobError'), icon: document.getElementById('dobIcon'), state: false },
+                gender: { input: document.getElementById('gender'), error: document.getElementById('genderError'), icon: document.getElementById('genderIcon'), state: false }
+            };
+
+            const strengthMeter = document.querySelector('.password-strength-meter');
+            const passwordChecks = {
+                length: document.getElementById('length-check'),
+                number: document.getElementById('number-check'),
+                uppercase: document.getElementById('uppercase-check'),
+                special: document.getElementById('special-check')
+            };
+            
+            // --- Utility Functions for UI ---
+            function setFieldState(fieldName, isValid, errorMessage) {
+                const field = fields[fieldName];
+                field.state = isValid;
+                field.error.textContent = isValid ? '' : errorMessage;
+                field.error.classList.toggle('visible', !isValid);
+
+                const isSelect = field.input.tagName === 'SELECT';
+                const hasValue = isSelect ? field.input.value !== "" : field.input.value.trim() !== '';
+                
+                const iconContainer = field.icon;
+                if (iconContainer) {
+                    const successIcon = iconContainer.querySelector('.icon-success');
+                    const errorIcon = iconContainer.querySelector('.icon-error');
+                    
+                    if (hasValue) {
+                        successIcon.style.display = isValid ? 'block' : 'none';
+                        errorIcon.style.display = !isValid ? 'block' : 'none';
+                    } else {
+                        successIcon.style.display = 'none';
+                        errorIcon.style.display = 'none';
+                    }
+                }
+            }
+
+            // --- Validation Functions ---
+            function validateUsername() {
+                const value = fields.username.input.value.trim();
+                const isValid = value.length >= 3;
+                setFieldState('username', isValid, 'Username must be at least 3 characters long.');
+                updateSubmitButtonState();
+            }
+
+            function validateEmail() {
+                const value = fields.email.input.value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const isValid = emailRegex.test(value);
+                setFieldState('email', isValid, 'Please enter a valid email address.');
+                updateSubmitButtonState();
+            }
+
+            function validatePassword() {
+                const value = fields.password.input.value;
+                let strength = 0;
+                const hasLength = value.length >= 8;
+                const hasNumber = /\d/.test(value);
+                const hasUppercase = /[A-Z]/.test(value);
+                const hasSpecial = /[!@#$%^&*]/.test(value);
+
+                updateChecklistItem(passwordChecks.length, hasLength);
+                updateChecklistItem(passwordChecks.number, hasNumber);
+                updateChecklistItem(passwordChecks.uppercase, hasUppercase);
+                updateChecklistItem(passwordChecks.special, hasSpecial);
+
+                if (hasLength) strength++;
+                if (hasNumber) strength++;
+                if (hasUppercase) strength++;
+                if (hasSpecial) strength++;
+
+                updateStrengthMeter(strength);
+
+                const isValid = strength === 4;
+                setFieldState('password', isValid, 'Please meet all password requirements.');
+                updateSubmitButtonState();
+            }
+
+            function validatePhone() {
+                const value = fields.phone.input.value.trim();
+                const phoneRegex = /^\d{10}$/;
+                const isValid = phoneRegex.test(value);
+                setFieldState('phone', isValid, 'Please enter a valid 10-digit phone number.');
+                updateSubmitButtonState();
+            }
+
+            function validateDOB() {
+                const dobValue = fields.dob.input.value;
+                const isValid = dobValue !== "";
+                setFieldState('dob', isValid, 'Please select your date of birth.');
+                updateSubmitButtonState();
+            }
+
+            function validateGender() {
+                const isValid = fields.gender.input.value !== "";
+                setFieldState('gender', isValid, 'Please select a gender.');
+                updateSubmitButtonState();
+            }
+
+            // --- UI Update Helper Functions ---
+            function updateChecklistItem(item, isValid) {
+                const icon = item.querySelector('svg');
+                if (isValid) {
+                    item.classList.remove('text-gray-500');
+                    item.classList.add('checklist-text-complete');
+                    icon.classList.remove('checklist-icon-incomplete');
+                    icon.classList.add('checklist-icon-complete');
+                    icon.innerHTML = '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>';
+                } else {
+                    item.classList.add('text-gray-500');
+                    item.classList.remove('checklist-text-complete');
+                    icon.classList.add('checklist-icon-incomplete');
+                    icon.classList.remove('checklist-icon-complete');
+                    icon.innerHTML = '<circle cx="4" cy="4" r="3"></circle>';
+                }
+            }
+            
+            function updateStrengthMeter(strength) {
+                const width = (strength / 4) * 100;
+                strengthMeter.style.width = ${width}%;
+                const colors = ['#e5e7eb', '#ef4444', '#f97316', '#eab308', '#22c55e'];
+                strengthMeter.style.backgroundColor = colors[strength];
+            }
+
+            function updateSubmitButtonState() {
+                const isFormValid = Object.values(fields).every(field => field.state);
+                submitButton.disabled = !isFormValid;
+            }
+
+            // --- Event Listeners ---
+            Object.values(fields).forEach(field => {
+                const eventType = field.input.tagName === 'SELECT' || field.input.type === 'date' ? 'change' : 'input';
+                field.input.addEventListener(eventType, () => {
+                    // Call the specific validation function based on the field name
+                    switch(field.input.id) {
+                        case 'username': validateUsername(); break;
+                        case 'email': validateEmail(); break;
+                        case 'password': validatePassword(); break;
+                        case 'phone': validatePhone(); break;
+                        case 'dob': validateDOB(); break;
+                        case 'gender': validateGender(); break;
+                    }
+                });
+            });
+
+            form.addEventListener('submit', function(event) {
+                event.preventDefault(); 
+                
+                validateUsername();
+                validateEmail();
+                validatePassword();
+                validatePhone();
+                validateDOB();
+                validateGender();
+
+                const isFormValid = Object.values(fields).every(field => field.state);
+                
+                if (isFormValid) {
+                    console.log('Form submitted successfully!');
+                    successMessage.classList.add('visible');
+                    form.reset(); 
+                    
+                    Object.keys(fields).forEach(key => {
+                        setFieldState(key, false, ''); // Reset state
+                        fields[key].state = false; // Ensure state is false
+                        const iconContainer = fields[key].icon;
+                        if(iconContainer) {
+                            iconContainer.querySelector('.icon-success').style.display = 'none';
+                            iconContainer.querySelector('.icon-error').style.display = 'none';
+                        }
+                    });
+                    
+                    // Manually reset password checklist
+                    Object.values(passwordChecks).forEach(check => updateChecklistItem(check, false));
+                    updateStrengthMeter(0);
+                    updateSubmitButtonState(); 
+                    
+                    setTimeout(() => {
+                        successMessage.classList.remove('visible');
+                    }, 5000);
+
+                } else {
+                    console.log('Form submission failed. Please check the errors.');
+                }
+            });
+
+            // --- Initial State ---
+            updateSubmitButtonState();
+        });
+    </script>
+</body>
+</html>
